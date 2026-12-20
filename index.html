@@ -291,6 +291,7 @@ async function startCall(id, practice) {
   $("#substatus").textContent = "Allow the microphone if asked";
   $("#orbWrap").classList.add("ringing");
   try {
+    const mic = await navigator.mediaDevices.getUserMedia({ audio: true }); mic.getTracks().forEach((t) => t.stop());
     const mod = await import("https://cdn.jsdelivr.net/npm/@vapi-ai/web/+esm");
     const Vapi = mod.default?.default || mod.default;
     vapi = new Vapi(s.publicKey);
