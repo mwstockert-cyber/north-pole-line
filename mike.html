@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161c">
+<title>AI Mike</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: radial-gradient(120% 80% at 50% 0%, #252a36, #14161c 70%); color: #f4f2ec; display: flex; align-items: center; justify-content: center; min-height: 100%; padding: 24px; text-align: center; }
+  main { max-width: 420px; width: 100%; }
+  h1 { font-size: 34px; margin: 0 0 6px; }
+  p.sub { color: #b9bcc8; margin: 0 0 34px; line-height: 1.45; }
+  .orb { width: 170px; height: 170px; margin: 0 auto 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #6fb3ff, #2f6fd6 55%, #173a78); box-shadow: 0 10px 40px rgba(47,111,214,.45); transition: transform .08s linear; display: grid; place-items: center; font-size: 54px; font-weight: 800; color: #fff; }
+  .ringing { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+  @media (prefers-reduced-motion: reduce) { .ringing { animation: none; } }
+  button { font: inherit; font-size: 18px; font-weight: 700; border: 0; border-radius: 14px; padding: 16px 22px; width: 100%; cursor: pointer; }
+  #callBtn { background: #2f6fd6; color: #fff; }
+  #hangBtn { background: #e23b3b; color: #fff; display: none; }
+  #status { min-height: 24px; margin: 18px 0 0; color: #d7dae4; }
+  .err { color: #ffb4b4; }
+  small { display: block; margin-top: 28px; color: #8d91a0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="orb" id="orb">M</div>
+  <h1>AI Mike</h1>
+  <p class="sub">Mike's voice, made with AI. He'll tell you as much.</p>
+  <button id="callBtn">Call AI Mike</button>
+  <button id="hangBtn">Hang up</button>
+  <div id="status" role="status"></div>
+  <small>Turn your volume up. Your browser will ask for the microphone.</small>
+</main>
+<script type="module">
+const CONFIG = {
+  publicKey: "",   // Vapi public key restricted to this page and the AI Mike assistant
+  assistantId: "606e0478-e575-4809-a653-b46d16f7ad91", // AI Mike assistant in Vapi
+};
+const $ = (s) => document.querySelector(s);
+let vapi = null;
+function setStatus(t, err) { $("#status").textContent = t; $("#status").className = err ? "err" : ""; }
+function idle() { $("#callBtn").style.display = "block"; $("#hangBtn").style.display = "none"; $("#orb").classList.remove("ringing"); $("#orb").style.transform = ""; vapi = null; }
+$("#callBtn").onclick = async () => {
+  if (!CONFIG.publicKey || !CONFIG.assistantId) return setStatus("Not set up yet.", true);
+  $("#callBtn").style.display = "none"; $("#hangBtn").style.display = "block";
+  $("#orb").classList.add("ringing"); setStatus("Calling…");
+  try {
+    const mic = await navigator.mediaDevices.getUserMedia({ audio: true }); mic.getTracks().forEach((t) => t.stop());
+    const mod = await import("https://cdn.jsdelivr.net/npm/@vapi-ai/web/+esm");
+    const Vapi = mod.default?.default || mod.default;
+    vapi = new Vapi(CONFIG.publicKey);
+    vapi.on("call-start", () => { $("#orb").classList.remove("ringing"); setStatus("Connected. Say hi!"); });
+    vapi.on("volume-level", (v) => { $("#orb").style.transform = `scale(${1 + Math.min(v, 1) * 0.12})`; });
+    vapi.on("call-end", () => { setStatus("Call ended."); idle(); });
+    vapi.on("error", (e) => { console.error(e); setStatus("The call dropped. Try again.", true); try { vapi?.stop(); } catch {} idle(); });
+    await vapi.start(CONFIG.assistantId);
+  } catch (err) {
+    console.error(err);
+    setStatus(err?.name === "NotAllowedError" ? "Microphone is blocked for this page." : "Couldn't connect (" + (err?.message || err) + ")", true);
+    idle();
+  }
+};
+$("#hangBtn").onclick = () => { try { vapi?.stop(); } catch {} setStatus("Call ended."); idle(); };
+</script>
+</body>
+</html>
