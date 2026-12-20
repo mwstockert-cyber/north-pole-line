@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>North Pole Line</title>
+<style>
+  :root {
+    --night: #0f2a1e; --night2: #153a2a; --red: #c8102e; --red2: #a50d25;
+    --gold: #f2c14e; --snow: #fbf8f1; --ink: #1d1d1b; --muted: #6b6a64;
+    --card: #fffdf8; --line: #e7e1d3;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(120% 80% at 50% 0%, var(--night2), var(--night) 70%);
+    color: var(--snow); min-height: 100%;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  main { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: 20px 18px 40px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 22px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 28px; margin: 0; letter-spacing: .3px; }
+  h1 small { display: block; font: 500 13px/1.4 -apple-system, sans-serif; color: #b9cfc2; letter-spacing: 0; margin-top: 2px; }
+  .icon-btn { background: transparent; border: 1px solid rgba(255,255,255,.25); color: var(--snow);
+    width: 40px; height: 40px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+  .card { background: var(--card); color: var(--ink); border-radius: 18px; padding: 18px; margin-bottom: 14px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+  .kid { display: flex; align-items: center; gap: 14px; }
+  .avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--red); color: #fff;
+    display: grid; place-items: center; font: 700 22px Georgia, serif; flex: none; }
+  .kid-info { flex: 1; min-width: 0; }
+  .kid-info b { font-size: 18px; display: block; }
+  .kid-info span { color: var(--muted); font-size: 14px; }
+  .kid-actions { display: flex; gap: 8px; margin-top: 14px; }
+  button { font: inherit; }
+  .btn { border: 0; border-radius: 12px; padding: 13px 16px; font-weight: 650; font-size: 16px; cursor: pointer; }
+  .btn-red { background: var(--red); color: #fff; flex: 1; }
+  .btn-red:active { background: var(--red2); }
+  .btn-ghost { background: #f1ece0; color: var(--ink); }
+  .btn-wide { width: 100%; }
+  .btn-add { background: transparent; color: var(--snow); border: 2px dashed rgba(255,255,255,.35); width: 100%; }
+  .empty { text-align: center; color: #cfe0d6; padding: 18px 8px 22px; line-height: 1.5; }
+  .tips { color: #b9cfc2; font-size: 13.5px; line-height: 1.55; margin-top: 18px; }
+  .tips b { color: var(--snow); }
+  label { display: block; font-weight: 650; font-size: 14.5px; margin: 14px 0 6px; }
+  label .hint { display: block; font-weight: 400; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  input, textarea, select { width: 100%; font: inherit; font-size: 16px; padding: 11px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  textarea { min-height: 74px; resize: vertical; }
+  .row { display: flex; gap: 10px; } .row > div { flex: 1; }
+  .form-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .danger { background: transparent; color: var(--red); border: 0; margin-top: 14px; padding: 6px 0; cursor: pointer; font-weight: 600; }
+  .hidden { display: none !important; }
+  /* Call screen */
+  #call { text-align: center; padding-top: 30px; }
+  .orb-wrap { position: relative; width: 220px; height: 220px; margin: 30px auto 26px; }
+  .orb { position: absolute; inset: 20px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff5a6e, var(--red) 55%, #7d0a1c);
+    box-shadow: 0 0 0 6px rgba(255,255,255,.9), 0 10px 40px rgba(200,16,46,.55);
+    display: grid; place-items: center; transition: transform .08s linear; }
+  .orb svg { width: 96px; height: 96px; }
+  .ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid rgba(242,193,78,.6); opacity: 0; }
+  .ringing .ring { animation: pulse 1.6s ease-out infinite; }
+  .ringing .ring:nth-child(2) { animation-delay: .8s; }
+  @keyframes pulse { from { transform: scale(.75); opacity: .9; } to { transform: scale(1.15); opacity: 0; } }
+  #status { font-family: Georgia, serif; font-size: 24px; margin: 0 0 6px; }
+  #substatus { color: #b9cfc2; min-height: 22px; }
+  #timer { font-variant-numeric: tabular-nums; color: var(--gold); margin-top: 6px; min-height: 22px; }
+  .call-controls { display: flex; gap: 14px; justify-content: center; margin-top: 34px; }
+  .round { width: 72px; height: 72px; border-radius: 50%; border: 0; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .round.hang { background: #e23b3b; color: #fff; }
+  .round.mute { background: rgba(255,255,255,.15); color: #fff; }
+  .round.mute.on { background: #fff; color: var(--ink); }
+  .error { background: #fff1f1; color: #8a1020; border-radius: 12px; padding: 12px 14px; margin-top: 18px; font-size: 14.5px; text-align: left; }
+  .sheet-title { font-family: Georgia, serif; font-size: 22px; margin: 0 0 4px; }
+  .sheet-sub { color: var(--muted); font-size: 14px; margin: 0 0 6px; line-height: 1.45; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<main>
+
+  <!-- HOME -->
+  <section id="home">
+    <header>
+      <h1>North Pole Line<small>A call with Santa, set up by grown-ups</small></h1>
+      <button class="icon-btn" id="settingsBtn" aria-label="Settings">⚙︎</button>
+    </header>
+    <div id="kidList"></div>
+    <button class="btn btn-add" id="addKidBtn">+ Add a child</button>
+    <div class="tips">
+      <b>Before the call:</b> turn the volume up, use speakerphone, and stay close by. Tap "Practice" to hear Santa yourself first.
+      Details you enter stay on this phone, and they're sent to the voice service only while a call is happening.
+    </div>
+  </section>
+
+  <!-- EDIT KID -->
+  <section id="edit" class="hidden">
+    <div class="card">
+      <p class="sheet-title" id="editTitle">Tell Santa about your child</p>
+      <p class="sheet-sub">Only the name is required. Short notes are fine. Santa weaves these in naturally.</p>
+      <form id="kidForm" autocomplete="off">
+        <div class="row">
+          <div><label>First name</label><input name="name" required maxlength="40"></div>
+          <div style="flex:.5"><label>Age</label><input name="age" inputmode="numeric" maxlength="3"></div>
+        </div>
+        <label>Who else is on the call?<span class="hint">e.g. little brother Theo (2), Mom</span></label>
+        <input name="others" maxlength="200">
+        <label>Family, pets &amp; friends<span class="hint">e.g. dog named Biscuit, best friend Ava, Grandma visiting</span></label>
+        <textarea name="people" maxlength="600"></textarea>
+        <label>Things Santa noticed this year<span class="hint">Things to praise: learned to ride a bike, kind to her brother</span></label>
+        <textarea name="proud" maxlength="600"></textarea>
+        <label>Something to gently encourage<span class="hint">e.g. listening the first time, going to bed without a fuss</span></label>
+        <textarea name="working" maxlength="400"></textarea>
+        <label>Favorite things &amp; fun details<span class="hint">Dinosaurs, the color purple, a trip to the beach, teacher Ms. Lee</span></label>
+        <textarea name="fun" maxlength="600"></textarea>
+        <label>Wish list<span class="hint">What they've asked for</span></label>
+        <textarea name="wishes" maxlength="400"></textarea>
+        <label>Gift guidance for Santa<span class="hint">e.g. "Hint the art set is likely; don't mention the puppy"</span></label>
+        <textarea name="giftGuide" maxlength="400"></textarea>
+        <label>Topics to avoid<span class="hint">Anything sensitive right now</span></label>
+        <input name="avoid" maxlength="300">
+        <label>Call length</label>
+        <select name="minutes">
+          <option value="3">About 3 minutes</option>
+          <option value="5" selected>About 5 minutes</option>
+          <option value="8">About 8 minutes</option>
+        </select>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="cancelEdit">Cancel</button>
+          <button type="submit" class="btn btn-red">Save</button>
+        </div>
+        <button type="button" class="danger hidden" id="deleteKid">Delete this child</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="hidden">
+    <div class="card">
+      <p class="sheet-title">Setup</p>
+      <p class="sheet-sub">If someone shared this link with you, it's already set up and you can skip this.</p>
+      <form id="settingsForm" autocomplete="off">
+        <label>Vapi public key</label><input name="publicKey" spellcheck="false">
+        <label>Santa assistant ID</label><input name="assistantId" spellcheck="false">
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="cancelSettings">Back</button>
+          <button type="submit" class="btn btn-red">Save</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- CALL -->
+  <section id="call" class="hidden">
+    <div class="orb-wrap" id="orbWrap">
+      <div class="ring"></div><div class="ring"></div>
+      <div class="orb" id="orb">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#fff" d="M32 6l3.2 9.2 9.7-1.5-6.1 7.7 6.1 7.7-9.7-1.5L32 36.8l-3.2-9.2-9.7 1.5 6.1-7.7-6.1-7.7 9.7 1.5zM20 44h24v4H20zm4 8h16v4H24z"/></svg>
+      </div>
+    </div>
+    <p id="status">Calling the North Pole…</p>
+    <div id="substatus"></div>
+    <div id="timer"></div>
+    <div class="call-controls">
+      <button class="round mute" id="muteBtn">Mute</button>
+      <button class="round hang" id="hangBtn">End</button>
+    </div>
+    <div class="error hidden" id="callError"></div>
+    <button class="btn btn-ghost btn-wide hidden" id="backHome" style="margin-top:22px">Back</button>
+  </section>
+
+</main>
+
+<script type="module">
+// ===== Configure for sharing: paste your values here so friends only need the link =====
+const CONFIG = {
+  publicKey: "",     // Vapi dashboard > API Keys > Public key
+  assistantId: "4f6fef82-523e-4fb7-9a73-d53207ac5374",   // Santa Line assistant in Vapi
+};
+// =======================================================================================
+
+const $ = (s) => document.querySelector(s);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const settings = () => {
+  const s = store.get("npl.settings", {});
+  return { publicKey: CONFIG.publicKey || s.publicKey || "", assistantId: CONFIG.assistantId || s.assistantId || "" };
+};
+let kids = store.get("npl.kids", []);
+let editingId = null;
+
+function show(id) {
+  for (const s of ["home", "edit", "settings", "call"]) $("#" + s).classList.toggle("hidden", s !== id);
+  window.scrollTo(0, 0);
+}
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+function renderHome() {
+  const list = $("#kidList");
+  if (!kids.length) {
+    list.innerHTML = `<div class="empty">Add your child's name and a few details,<br>then tap <b>Call Santa</b>.</div>`;
+  } else {
+    list.innerHTML = kids.map((k) => `
+      <div class="card">
+        <div class="kid">
+          <div class="avatar">${esc(k.name[0]?.toUpperCase())}</div>
+          <div class="kid-info"><b>${esc(k.name)}</b><span>${k.age ? "Age " + esc(k.age) + " · " : ""}about ${esc(k.minutes)} min call</span></div>
+        </div>
+        <div class="kid-actions">
+          <button class="btn btn-ghost" data-edit="${k.id}">Edit</button>
+          <button class="btn btn-ghost" data-practice="${k.id}">Practice</button>
+          <button class="btn btn-red" data-call="${k.id}">Call Santa</button>
+        </div>
+      </div>`).join("");
+  }
+  $("#settingsBtn").classList.toggle("hidden", !!(CONFIG.publicKey && CONFIG.assistantId));
+}
+
+$("#kidList").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.edit) openEdit(b.dataset.edit);
+  if (b.dataset.call) startCall(b.dataset.call, false);
+  if (b.dataset.practice) startCall(b.dataset.practice, true);
+});
+
+function openEdit(id) {
+  editingId = id || null;
+  const f = $("#kidForm"); f.reset();
+  const k = kids.find((x) => x.id === id);
+  if (k) for (const [key, v] of Object.entries(k)) if (f.elements[key]) f.elements[key].value = v;
+  $("#editTitle").textContent = k ? `Edit ${k.name}` : "Tell Santa about your child";
+  $("#deleteKid").classList.toggle("hidden", !k);
+  show("edit");
+}
+$("#addKidBtn").onclick = () => openEdit(null);
+$("#cancelEdit").onclick = () => show("home");
+$("#deleteKid").onclick = () => {
+  if (!confirm("Delete this child's details from this phone?")) return;
+  kids = kids.filter((k) => k.id !== editingId); store.set("npl.kids", kids); renderHome(); show("home");
+};
+$("#kidForm").onsubmit = (e) => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target).entries());
+  for (const k in data) data[k] = data[k].trim();
+  if (editingId) kids = kids.map((k) => (k.id === editingId ? { ...k, ...data } : k));
+  else kids.push({ id: crypto.randomUUID?.() || String(Date.now()), ...data });
+  store.set("npl.kids", kids); renderHome(); show("home");
+};
+
+$("#settingsBtn").onclick = () => {
+  const s = settings(), f = $("#settingsForm");
+  f.publicKey.value = s.publicKey; f.assistantId.value = s.assistantId; show("settings");
+};
+$("#cancelSettings").onclick = () => show("home");
+$("#settingsForm").onsubmit = (e) => {
+  e.preventDefault();
+  store.set("npl.settings", { publicKey: e.target.publicKey.value.trim(), assistantId: e.target.assistantId.value.trim() });
+  show("home");
+};
+
+function buildProfile(k) {
+  const lines = [
+    ["Name", k.name], ["Age", k.age], ["Also on the call", k.others],
+    ["Family, pets and friends", k.people], ["Good things Santa noticed this year (praise these)", k.proud],
+    ["Something to gently encourage", k.working], ["Favorite things and fun details", k.fun],
+    ["Wish list (what they've asked for)", k.wishes], ["Parent's gift guidance (follow exactly)", k.giftGuide],
+    ["Topics to avoid", k.avoid],
+  ].filter(([, v]) => v);
+  return lines.map(([l, v]) => `- ${l}: ${v}`).join("\n");
+}
+
+// ===== Call =====
+let vapi = null, timerInt = null, startedAt = 0;
+
+async function startCall(id, practice) {
+  const k = kids.find((x) => x.id === id); if (!k) return;
+  const s = settings();
+  show("call");
+  resetCallUI();
+  if (!s.publicKey || !s.assistantId) {
+    return callFailed("This page isn't set up yet. Tap ⚙︎ on the home screen and add the Vapi public key and assistant ID.");
+  }
+  $("#status").textContent = practice ? "Practice call…" : "Calling the North Pole…";
+  $("#substatus").textContent = "Allow the microphone if asked";
+  $("#orbWrap").classList.add("ringing");
+  try {
+    const { default: Vapi } = await import("https://cdn.jsdelivr.net/npm/@vapi-ai/web/+esm");
+    vapi = new Vapi(s.publicKey);
+    vapi.on("call-start", () => {
+      $("#orbWrap").classList.remove("ringing");
+      $("#status").textContent = "Santa is on the line!";
+      $("#substatus").textContent = practice ? "Practice: this is what your child will hear" : `Say hi, ${k.name}!`;
+      startedAt = Date.now();
+      timerInt = setInterval(() => {
+        const t = Math.floor((Date.now() - startedAt) / 1000);
+        $("#timer").textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+      }, 500);
+    });
+    vapi.on("volume-level", (v) => { $("#orb").style.transform = `scale(${1 + Math.min(v, 1) * 0.12})`; });
+    vapi.on("call-end", () => endUI("Santa had to get back to the workshop."));
+    vapi.on("error", (err) => {
+      console.error(err);
+      callFailed("The line to the North Pole dropped. Check your connection and try again.");
+    });
+    await vapi.start(s.assistantId, {
+      variableValues: {
+        child_name: k.name,
+        kid_profile: buildProfile(k),
+        call_minutes: k.minutes || "5",
+      },
+    });
+  } catch (err) {
+    console.error(err);
+    callFailed(err?.name === "NotAllowedError"
+      ? "The microphone is blocked. Allow microphone access for this page in your browser settings, then try again."
+      : "Couldn't reach the North Pole. Check your connection and try again.");
+  }
+}
+
+function resetCallUI() {
+  $("#callError").classList.add("hidden"); $("#backHome").classList.add("hidden");
+  $("#timer").textContent = ""; $("#orb").style.transform = "";
+  $("#muteBtn").classList.remove("on"); $("#muteBtn").textContent = "Mute";
+  document.querySelector(".call-controls").classList.remove("hidden");
+}
+function endUI(msg) {
+  clearInterval(timerInt); $("#orbWrap").classList.remove("ringing"); $("#orb").style.transform = "";
+  $("#status").textContent = "Merry Christmas!"; $("#substatus").textContent = msg || "";
+  document.querySelector(".call-controls").classList.add("hidden"); $("#backHome").classList.remove("hidden");
+  vapi = null;
+}
+function callFailed(msg) {
+  try { vapi?.stop(); } catch {}
+  endUI(""); $("#status").textContent = "Hmm…";
+  $("#callError").textContent = msg; $("#callError").classList.remove("hidden");
+}
+$("#hangBtn").onclick = () => { try { vapi?.stop(); } catch {} endUI(""); };
+$("#muteBtn").onclick = () => {
+  if (!vapi) return;
+  const m = !vapi.isMuted(); vapi.setMuted(m);
+  $("#muteBtn").classList.toggle("on", m); $("#muteBtn").textContent = m ? "Muted" : "Mute";
+};
+$("#backHome").onclick = () => show("home");
+
+// ===== Snow =====
+const c = $("#snow"), ctx = c.getContext("2d");
+let flakes = [];
+function size() { c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; }
+function seed() {
+  flakes = Array.from({ length: 70 }, () => ({
+    x: Math.random() * c.width, y: Math.random() * c.height,
+    r: (Math.random() * 2 + 0.8) * devicePixelRatio, s: Math.random() * 0.6 + 0.3, d: Math.random() * Math.PI * 2,
+  }));
+}
+function tick() {
+  ctx.clearRect(0, 0, c.width, c.height); ctx.fillStyle = "rgba(255,255,255,.75)";
+  for (const f of flakes) {
+    f.y += f.s * devicePixelRatio; f.d += 0.01; f.x += Math.sin(f.d) * 0.4 * devicePixelRatio;
+    if (f.y > c.height) { f.y = -5; f.x = Math.random() * c.width; }
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+  }
+  requestAnimationFrame(tick);
+}
+addEventListener("resize", () => { size(); seed(); });
+size(); seed();
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) tick();
+
+renderHome();
+</script>
+</body>
+</html>
